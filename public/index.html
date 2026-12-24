@@ -44,8 +44,8 @@ body.play #hud{opacity:1}
 #panel>*{max-width:100%}
 #score{font-size:46px;color:var(--sand);text-shadow:2px 2px 0 #000;direction:ltr;min-width:2.2em;text-align:left}
 #sector{white-space:nowrap;font-size:30px;color:var(--sand);text-shadow:2px 2px 0 #000;font-weight:700;display:block}
-#lives{display:flex;gap:5px;height:16px;margin-top:3px}
-#lives i{width:15px;height:15px;background:var(--sand);clip-path:polygon(50% 0,60% 34%,100% 62%,100% 74%,60% 66%,60% 84%,74% 100%,26% 100%,40% 84%,40% 66%,0 74%,0 62%,40% 34%);filter:drop-shadow(1px 1px 0 #000)}
+#lives{display:flex;gap:4px;height:24px;margin-top:4px}
+#lives i{flex:none;width:21px;height:21px;background:var(--sand);clip-path:polygon(50% 0,60% 34%,100% 62%,100% 74%,60% 66%,60% 84%,74% 100%,26% 100%,40% 84%,40% 66%,0 74%,0 62%,40% 34%);filter:drop-shadow(1px 1px 0 #000)}
 #fuel{direction:ltr;justify-self:center;width:min(300px,100%)}
 #bar{position:relative;height:42px;border:4px solid #000;font-size:30px;display:flex;justify-content:space-between;align-items:center;padding:0 8px}
 #bar i{position:absolute;top:0;bottom:0;left:3%;width:91%}
@@ -53,6 +53,8 @@ body.play #hud{opacity:1}
 #bar::before{content:"";position:absolute;top:0;left:50%;width:4px;height:8px;margin-left:-2px;background:#000}
 #fuel.low #bar{animation:bl .28s infinite alternate}
 @keyframes bl{to{background:#a33f29}}
+#lives b{font-size:16px;line-height:24px;direction:ltr}
+@media(max-width:420px){#panel{gap:4px 10px;padding-inline:10px}#score{font-size:38px;min-width:0}#sector{font-size:26px}#bar{font-size:25px;padding:0 5px}}
 #spd{display:block;text-align:center;font-size:20px;margin-top:3px}
 #msg{position:absolute;top:max(16px,env(safe-area-inset-top));inset-inline:64px;text-align:center;font-size:clamp(40px,10vw,72px);opacity:0;transition:opacity .35s,transform .35s;transform:translateY(12px);text-shadow:3px 3px 0 #000}
 #msg.on{opacity:1;transform:none}
@@ -64,7 +66,7 @@ body.play #btns{display:flex}
 @media (orientation:landscape) and (max-height:500px){
 #btns{flex-direction:row}
 #panel{padding-top:4px;padding-bottom:max(5px,env(safe-area-inset-bottom));border-top-width:3px}
-#score{font-size:34px}#sector{font-size:24px}#lives{height:14px;margin-top:0}
+#score{font-size:34px}#sector{font-size:24px}#lives{height:19px;margin-top:0}#lives i{width:18px;height:18px}
 #fuel{display:flex;align-items:center;gap:12px;width:auto}#bar{width:min(260px,38vw);height:30px;font-size:22px;border-width:3px}#spd{margin:0;font-size:20px;min-width:5em;text-align:start}
 #msg{top:8px;font-size:46px}}
 #ctr{display:none!important}body.tilt #ctr{display:grid!important}
@@ -73,7 +75,7 @@ body.play #btns{display:flex}
 <div id="hud">
   <div id="msg" class="k" role="status"></div>
   <div id="panel">
-    <div><b id="sector" class="k"></b><div id="lives"></div></div>
+    <div><b id="sector" class="k"></b><div id="lives" role="img"></div></div>
     <div id="fuel"><div id="bar" class="k"><i></i><span>E</span><span>½</span><span>F</span></div><span id="spd" class="k"></span></div>
     <div id="score" class="k">0</div>
   </div>
@@ -390,7 +392,7 @@ const G={mode:'menu',d:30,x:0,off:0,vx:0,bank:0,spd:46,thr:.35,fuel:1,score:0,li
 try{G.best=+localStorage.getItem('canyon-best')||0;}catch{}
 const keys={},ptr={id:null,x:0,y:0,ax:0,ay:0};
 function say(t,ms=1500){const m=$('msg');m.textContent=t;m.classList.add('on');clearTimeout(say.t);say.t=setTimeout(()=>m.classList.remove('on'),ms);}
-function hud(){$('score').textContent=G.score.toLocaleString('en');$('sector').textContent=L.bridge+' '+(G.sec+1);$('lives').innerHTML='<i></i>'.repeat(clamp(G.lives-1,0,5));}
+function hud(){$('lives').setAttribute('aria-label',L.lives+': '+G.lives);$('score').textContent=G.score.toLocaleString('en');$('sector').textContent=L.bridge+' '+(G.sec+1);$('lives').innerHTML='<i></i>'.repeat(clamp(G.lives,0,3))+(G.lives>3?'<b>+'+(G.lives-3)+'</b>':'');}
 function clearAll(){while(live.length)drop(live[0]);shots.length=eshots.length=0;}
 function begin(d){clearAll();G.brk=0;G.spd=14;G.d=d;G.off=0;G.vx=0;G.bank=0;G.fuel=1;G.thr=.35;G.dead=0;G.inv=2;G.wait=G.mode==='play';G.wt=0;G.slow=0;G.sec=floor((d+20)/BR);G.mn=G.sec;G.mi=0;ship.visible=true;ptr.goal=0;step.cut=true;hud();}
 function start(){S.init();G.score=0;G.lives=3;G.mode='play';document.body.classList.add('play');G.intro=CALM?0:1;begin(30);say(L.ready,9e8);}
@@ -413,16 +415,16 @@ function kill(o){const k=KIND[o.kind];if(o.kind==='bridge'){const c=cx(o.d);for(
 const maps=[];
 function map(n){if(maps[n])return maps[n];
  let q=(n+1)*0x9e3779b9>>>0;const rd=()=>{q=q+0x6d2b79f5>>>0;let t=Math.imul(q^q>>>15,1|q);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;},rr=(a,b)=>a+rd()*(b-a);
- const out=[],hard=min(1,n/9),A=n*BR,ROW=32;let dry=0,gap=0;
+ const out=[],hard=min(1,n/9),A=n*BR,ROW=lerp(37,25,hard);let dry=0;
  for(let d=A+(n?88:120);d<A+BR-48;d+=ROW){
-  if(n>=9&&!gap&&rd()<.06)gap=2+floor(rd()*3);if(gap){gap--;dry++;continue;}                  // open water only deep in
   const I=max(isl(d-14),isl(d),isl(d+14)),w=min(hw(d-14),hw(d),hw(d+14)),lo=I>.3?I+3.8:-(w-4),hi=max(lo+.1,w-4);
   let x=rr(lo,hi);if(I>.3&&rd()<.5)x=-x;
   const u=rd(),F=max(.11,.25-.013*n),fuel=(u<F&&dry>0)||dry>9;dry=fuel?0:dry+1;
-  if(fuel){out.push({k:'depot',d,x:I>.3?sign(x)*(I+w)/2:clamp(x,-w+6,w-6),v:0});continue;}
-  const q=rd(),k=q<.13?'balloon':q<.34?'boat':'heli',go=rr(110,200),mv=rd()<(k==='heli'?.5:.35)+.5*hard&&hi-lo>8;
-  const v=k==='balloon'||!mv?0:(k==='heli'?rr(8,12+6*hard):rr(5,8+4*hard))*(rd()<.5?-1:1);
+  if(fuel){d+=(32-ROW)*.5;out.push({k:'depot',d,x:I>.3?sign(x)*(I+w)/2:clamp(x,-w+6,w-6),v:0});d+=max(0,32-ROW)*.5;continue;}
+  const q=rd(),k=q<.13?'balloon':q<.34?'boat':'heli',go=rr(110,200),mv=k==='balloon'?hi-lo>5:rd()<(k==='heli'?.55:.4)+.45*hard&&hi-lo>8;
+  const v=!mv?0:(k==='balloon'?rr(3.5,5.5+2*hard):k==='heli'?rr(8,12+6*hard):rr(5,8+4*hard))*(rd()<.5?-1:1);
   out.push({k,d,x,v,go});
+  if(n>=2&&I<=.3&&hi-lo>22&&rd()<.5*hard){const x2=x>0?rr(lo,x-13):rr(x+13,hi);out.push({k:rd()<.6?'heli':'boat',d:d+3,x:clamp(x2,lo,hi),v:v?-v:rr(6,10),go});}     // two on one row
   if(n>=3&&rd()<.08+.1*hard&&w>15)out.push({k:'raid',d:d+ROW/2,x:0,v:(rd()<.5?-1:1)*rr(26,34),go:rr(70,150)});}
  out.push({k:'bridge',d:A+BR,x:0,v:0});return maps[n]=out;}
 function spawn(){const far=G.d+430;for(;;){const m=map(G.mn),e=m[G.mi];if(!e){G.mn++;G.mi=0;continue;}if(e.d>far)break;G.mi++;if(e.d<G.d+25)continue;
@@ -472,6 +474,7 @@ o.off+=o.v*dt;const w=hw(o.d)-3.4,i=isl(o.d);if(abs(o.off)>w){o.off=sign(o.off)*
   if(k==='raid'){o.position.y=4.4+ss(-2,26,abs(o.off)-hw(o.d))*20;o.rotation.y=o.v>0?PI/2:-PI/2;}
   if(k==='boat'){o.position.y+=.18*sin(T*2+o.ph);if(o.v&&random()<dt*22&&o.d-G.d<200)pt.add(o.position.x-sign(o.v)*4,.3,o.position.z+rnd(-1,1),-o.v*.5,rnd(1,4),rnd(-2,2),cW,.5,.35,.8,rnd(2,3.6),-3);}
   if(k==='heli'){o.position.y+=.5*sin(T*1.7+o.ph);o.blade.rotation.y+=dt*31;}
+  if(k==='balloon'){o.position.y+=.5*sin(T*1.3+o.ph);o.rotation.z+=.07*sin(T*1.1+o.ph);}
   if(k==='bridge')o.ring.scale.setScalar(1+.16*sin(T*7));
   if(o.flash>0){o.flash-=dt*7;o.body.material.emissive.setRGB(max(0,o.flash),max(0,o.flash)*.45,max(0,o.flash)*.2);}
   if(o.d<G.d-24){drop(o);continue;}
@@ -574,9 +577,9 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&G.mode==='
 document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
 
 var L;const TX={
- he:{name:'קניון הנהר',sub:'הגדות הורגות, הדלק נגמר, ויש רק טיל אחד בכל פעם.',go:'לטוס',again:'לטוס שוב',other:'English',bridge:'גשר',ready:TOUCH?'נוגעים וטסים':'מוכן?',ctr:'מורכז',ton:'הטיית הטלפון: פועלת',toff:'להפעיל ניווט בהטיה',tno:'הטיה לא זמינה כאן, מנווטים באצבע',tilt:'מטים את הטלפון ימינה ושמאלה לנווט, קדימה מהר, אחורה לאט. הירי אוטומטי וחוסך את הדלק, נגיעה יורה גם בו. אפשר גם לגרור אצבע.',extra:'מטוס נוסף!',start:'קדימה!',boom:'בום!',dry:'נגמר הדלק',pause:'הפסקה',ref:'מתדלק',kmh:'קמ״ש',fuel:'דלק',
+ he:{name:'קניון הנהר',sub:'הגדות הורגות, הדלק נגמר, ויש רק טיל אחד בכל פעם.',go:'לטוס',again:'לטוס שוב',other:'English',bridge:'גשר',ready:TOUCH?'נוגעים וטסים':'מוכן?',ctr:'מורכז',lives:'מטוסים',ton:'הטיית הטלפון: פועלת',toff:'להפעיל ניווט בהטיה',tno:'הטיה לא זמינה כאן, מנווטים באצבע',tilt:'מטים את הטלפון ימינה ושמאלה לנווט, קדימה מהר, אחורה לאט. הירי אוטומטי וחוסך את הדלק, נגיעה יורה גם בו. אפשר גם לגרור אצבע.',extra:'מטוס נוסף!',start:'קדימה!',boom:'בום!',dry:'נגמר הדלק',pause:'הפסקה',ref:'מתדלק',kmh:'קמ״ש',fuel:'דלק',
   over:(n,b)=>`הגעת לגשר ${n}. השיא שלך: ${b}.`,touch:'המטוס זז יחד עם האצבע: גוררים לצדדים לנווט, למעלה מהר, למטה לאט. הירי אוטומטי וחוסך את הדלק. נגיעה באצבע שנייה יורה גם בו.',keys:'חצים: ימינה ושמאלה לנווט, למעלה מהר, למטה לאט. רווח לירי, גם בדלק.'},
- en:{name:'Canyon River',sub:'The banks are deadly, the fuel runs out, and you get one missile at a time.',go:'Fly',again:'Fly again',other:'עברית',bridge:'Bridge',ready:TOUCH?'Touch to fly':'Ready?',ctr:'Centred',ton:'Tilt steering: on',toff:'Turn on tilt steering',tno:'Tilt isn’t available here: steer with a finger',tilt:'Tilt the phone left and right to steer, forward for fast, back for slow. Firing is automatic and spares the fuel; tap to shoot that too. Dragging a finger works as well.',extra:'Extra jet!',start:'Go!',boom:'Boom!',dry:'Out of fuel',pause:'Paused',ref:'refuelling',kmh:'km/h',fuel:'FUEL',
+ en:{name:'Canyon River',sub:'The banks are deadly, the fuel runs out, and you get one missile at a time.',go:'Fly',again:'Fly again',other:'עברית',bridge:'Bridge',ready:TOUCH?'Touch to fly':'Ready?',ctr:'Centred',lives:'Jets',ton:'Tilt steering: on',toff:'Turn on tilt steering',tno:'Tilt isn’t available here: steer with a finger',tilt:'Tilt the phone left and right to steer, forward for fast, back for slow. Firing is automatic and spares the fuel; tap to shoot that too. Dragging a finger works as well.',extra:'Extra jet!',start:'Go!',boom:'Boom!',dry:'Out of fuel',pause:'Paused',ref:'refuelling',kmh:'km/h',fuel:'FUEL',
   over:(n,b)=>`You reached bridge ${n}. Your best: ${b}.`,touch:'The jet moves with your finger: drag sideways to steer, up for fast, down for slow. Firing is automatic and spares the fuel; tap with a second finger to shoot that too.',keys:'Arrows: left and right to steer, up for fast, down for slow. Space to fire, even at the fuel.'}};
 function lang(l){L=TX[l];L.id=l;try{localStorage.setItem('canyon-lang',l);}catch{}document.documentElement.lang=l;document.documentElement.dir=l==='he'?'rtl':'ltr';
  $('ttl').textContent=G.last?G.last.score:L.name;$('sub').textContent=G.last?L.over(G.last.n,G.best.toLocaleString('en')):L.sub;$('go').textContent=G.last?L.again:L.go;$('lang').textContent=L.other;$('lang').lang=l==='he'?'en':'he';tilt.show();hud();label.draw();}
