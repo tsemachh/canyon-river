@@ -8,9 +8,11 @@ Fly a jet up a river between canyon walls, pick a side at each fork, blow up the
 
 | | Steer | Speed | Fire |
 | --- | --- | --- | --- |
-| Phone, tilt | Tilt left / right | Tilt forward / back | Automatic; tap to also shoot fuel |
-| Phone, finger | Drag; the jet follows | Drag up / down | Automatic; second finger also shoots fuel |
+| Phone, tilt | Tilt left / right | Tilt forward / back | Hold the red FIRE button (or tap the river) |
+| Phone, finger | Drag; the jet follows | Drag up / down | Hold the red FIRE button |
 | Keyboard | ← → or A D | ↑ ↓ or W S | Space |
+
+On a phone, the AUTO switch above the FIRE button fires by itself. Auto-fire spares the fuel tanks; the button and the space bar don't.
 
 ## Run
 

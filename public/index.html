@@ -69,6 +69,16 @@ body.play #btns{display:flex}
 #score{font-size:34px}#sector{font-size:24px}#lives{height:19px;margin-top:0}#lives i{width:18px;height:18px}
 #fuel{display:flex;align-items:center;gap:12px;width:auto}#bar{width:min(260px,38vw);height:30px;font-size:22px;border-width:3px}#spd{margin:0;font-size:20px;min-width:5em;text-align:start}
 #msg{top:8px;font-size:46px}}
+#trig{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:calc(var(--ph,92px) + 14px);display:none;flex-direction:column;align-items:center;gap:12px;touch-action:none}
+body.play.touch #trig{display:flex}
+#trig button{touch-action:none;-webkit-touch-callout:none}
+#fire{width:92px;height:92px;border-radius:50%;background:radial-gradient(circle at 38% 32%,#ff7a5ccc,#d62a1cb3 55%,#8c1208b3);border:4px solid #000a;box-shadow:0 5px 0 #0007;font-size:30px;color:#fff;text-shadow:2px 2px 0 #0008}
+#fire.down{transform:translateY(4px);box-shadow:0 1px 0 #0007;background:#ff5a3cdd}
+#auto{min-height:44px;padding:4px 10px;display:flex;align-items:center;gap:8px;border-radius:22px;background:#0b1038a6;font-size:19px}
+#auto i{position:relative;width:38px;height:20px;border-radius:10px;background:#0009;border:2px solid #ffff9888}
+#auto i::after{content:"";position:absolute;top:1px;left:1px;width:14px;height:14px;border-radius:50%;background:#99a;transition:left .12s}
+#auto[aria-pressed=true] i{background:#2f9a3c}#auto[aria-pressed=true] i::after{left:19px;background:var(--sand)}
+@media (orientation:landscape) and (max-height:500px){#fire{width:80px;height:80px}}
 #ctr{display:none!important}body.tilt #ctr{display:grid!important}
 #btns svg{width:22px;height:22px;fill:var(--sand)}
 </style>
@@ -80,6 +90,7 @@ body.play #btns{display:flex}
     <div id="score" class="k">0</div>
   </div>
 </div>
+<div id="trig"><button id="auto" class="k" aria-pressed="false"><span></span><i></i></button><button id="fire" class="k"></button></div>
 <div id="btns">
   <button id="pause" aria-label="השהיה"><svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
   <button id="ctr" aria-label="מרכוז ההטיה"><svg viewBox="0 0 24 24"><path d="M11 2h2v4.1A6 6 0 0 1 17.9 11H22v2h-4.1a6 6 0 0 1-4.9 4.9V22h-2v-4.1A6 6 0 0 1 6.1 13H2v-2h4.1A6 6 0 0 1 11 6.100zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/></svg></button>
@@ -388,7 +399,7 @@ const S=(()=>{let a,out,nb,eng,eg,si,sv,sh,sg,on=true;const HOLD=16;   // each n
  toggle(){on=!on;if(a)out.gain.value=on?.5:0;return on;},sleep(z){a&&(z?a.suspend():a.resume());},wake(){a&&a.state!=='running'&&a.resume().catch(()=>{});}};})();
 
 /* ---------- game ---------- */
-const G={mode:'menu',d:30,x:0,off:0,vx:0,bank:0,spd:46,thr:.35,fuel:1,score:0,lives:3,sec:0,next:0,dep:0,cool:0,shake:0,flash:0,dead:0,inv:0,best:0,paused:false,low:0,ref:0,intro:0,wait:false,wt:0,slow:0,tap:false};
+const G={mode:'menu',d:30,x:0,off:0,vx:0,bank:0,spd:46,thr:.35,fuel:1,score:0,lives:3,sec:0,next:0,dep:0,cool:0,shake:0,flash:0,dead:0,inv:0,best:0,paused:false,low:0,ref:0,intro:0,wait:false,wt:0,slow:0,tap:false,fire:false,auto:false};
 try{G.best=+localStorage.getItem('canyon-best')||0;}catch{}
 const keys={},ptr={id:null,x:0,y:0,ax:0,ay:0};
 function say(t,ms=1500){const m=$('msg');m.textContent=t;m.classList.add('on');clearTimeout(say.t);say.t=setTimeout(()=>m.classList.remove('on'),ms);}
@@ -436,20 +447,20 @@ function step(dt){
  if(play&&!G.dead){
   const ax=clamp((keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0)+(ptr.id==null?tilt.ax:ptr.ax),-1,1),ay=clamp((keys.ArrowUp||keys.KeyW?1:0)-(keys.ArrowDown||keys.KeyS?1:0)+(ptr.id==null?tilt.ay:ptr.ay),-1,1);
   if(G.wait){G.spd=0;G.wt+=dt;                       // like the original: the world holds its breath until you move
-   if(G.wt>.6&&G.intro<=0&&(abs(ax)>.35||abs(ay)>.3||keys.Space||G.tap||ptr.id!=null)){G.wait=false;G.spd=26;G.inv=1.2;G.tap=false;say(L.start,800);}
+   if(G.wt>.6&&G.intro<=0&&(abs(ax)>.35||abs(ay)>.3||keys.Space||G.tap||G.fire||ptr.id!=null)){G.wait=false;G.spd=26;G.inv=1.2;G.tap=false;say(L.start,800);}
   }else{
   G.thr=lerp(G.thr,ay>0?lerp(.36,1,ay):lerp(.36,0,-ay),1-exp(-dt*5));
   G.vx=ptr.id!=null?lerp(G.vx,clamp((ptr.goal-G.off)*15,-75,75),1-exp(-dt*30)):lerp(G.vx,ax*31,1-exp(-dt*13));
   G.spd=lerp(G.spd,lerp(34,88,G.thr)*(.78+.22*min(1,G.d/3400))+min(10,G.d*.0014),1-exp(-dt*2.2));
   G.d+=G.spd*dt;G.off+=G.vx*dt;
-  G.fuel-=dt/17;                                     // burns with time, not speed: fast goes further, slow fills more
+  G.fuel-=dt/30;                                     // burns with time, not speed: fast goes further, slow fills more
   const w=hw(G.d),i=isl(G.d),wall=w-1.7,rk=i+1.5,out=abs(G.off)>wall,on=i>.4&&abs(G.off)<rk;
   if(out||on){if(out)G.off=sign(G.off)*wall;else G.off=(sign(G.off)||1)*rk;if(G.inv<=0)crash('סלע');}
   if(G.fuel<=0){G.fuel=0;G.inv=0;crash('דלק');}
   if(G.fuel<.25&&G.ref<.5&&(G.low-=dt)<0){G.low=1.25;S.siren();}
   /* one missile at a time. It steers with the jet, and the next one is ready when this one hits: close shots are fast, a miss costs you */
-  if((G.cool-=dt)<0&&!shots.length){const hand=keys.Space||G.tap;let f=hand;
-   if(!f&&(TOUCH||ptr.id!=null)){let foe=false,dep=false;for(const o of live){const z=o.d-G.d;if(z>4&&z<150&&abs(o.position.x-ship.position.x)<KIND[o.kind].r+1.4)o.kind==='depot'?dep=true:foe=true;}f=foe||!dep;}   // auto-fire spares the fuel: its missile passes over it
+  if((G.cool-=dt)<0&&!shots.length){const hand=keys.Space||G.tap||G.fire;let f=hand;
+   if(!f&&(TOUCH?G.auto:ptr.id!=null)){let foe=false,dep=false;for(const o of live){const z=o.d-G.d;if(z>4&&z<150&&abs(o.position.x-ship.position.x)<KIND[o.kind].r+1.4)o.kind==='depot'?dep=true:foe=true;}f=foe||!dep;}   // auto-fire spares the fuel: its missile passes over it
    if(f){G.cool=.06;G.tap=false;shots.push({x:ship.position.x,y:3.6,z:-G.d-5,hand});S.shot();}}
   }
  }else if(!play){const o=G.d;G.spd=lerp(G.spd,44,dt);G.d+=G.spd*dt;const i=isl(G.d+45),want=i>.2?i+(hw(G.d+45)-i)*.5:7*sin(T*.45);const v=(want-G.off)*1.1;G.vx=lerp(G.vx,v,dt*3);G.off+=G.vx*dt;}
@@ -567,8 +578,17 @@ addEventListener('pointerup',()=>{if(G.mode==='play'&&!G.paused)S.wake();});
 for(const ev of['pointerup','pointercancel'])canvas.addEventListener(ev,e=>{if(e.pointerId===ptr.id){if(tilt.on&&ev==='pointerup'&&ptr.far<9&&performance.now()-ptr.t<260)G.tap=true;letGo();}});
 addEventListener('keydown',e=>{if(/^(Arrow|Space)/.test(e.code)&&G.mode==='play')e.preventDefault();if(e.code==='KeyP'||e.code==='Escape')G.mode==='play'&&pause(!G.paused);if((e.code==='Enter'||e.code==='Space')&&G.mode==='menu'&&!$('go').disabled&&!e.repeat&&e.target!==$('go')){start();return;}keys[e.code]=true;});
 addEventListener('keyup',e=>{keys[e.code]=false;});addEventListener('blur',()=>{for(const k in keys)keys[k]=false;});
-function pause(p){G.paused=p;p?letGo():tilt.center();S.sleep(p);p?say(L.pause,9e8):$('msg').classList.remove('on');}
+function pause(p){G.paused=p;if(p)trigger(false);p?letGo():tilt.center();S.sleep(p);p?say(L.pause,9e8):$('msg').classList.remove('on');}
 $('pause').onclick=()=>{pause(!G.paused);$('pause').blur();};
+/* the trigger, as in the arcade: hold to keep firing, or flip AUTO and it fires by itself (and then spares the fuel) */
+const trigger=d=>{G.fire=d;$('fire').classList.toggle('down',d);};
+$('fire').addEventListener('pointerdown',e=>{e.preventDefault();S.init();if(G.paused)pause(false);trigger(true);G.tap=true;try{$('fire').setPointerCapture(e.pointerId);}catch{}});
+for(const ev of['pointerup','pointercancel','lostpointercapture'])$('fire').addEventListener(ev,()=>trigger(false));
+$('trig').addEventListener('contextmenu',e=>e.preventDefault());
+const setAuto=on=>{G.auto=on;$('auto').setAttribute('aria-pressed',on);pref.set('canyon-auto',on?'1':'0');};
+$('auto').onclick=()=>{setAuto(!G.auto);$('auto').blur();};setAuto(TOUCH&&pref.get('canyon-auto')==='1');
+if(TOUCH)document.body.classList.add('touch');
+new ResizeObserver(()=>document.documentElement.style.setProperty('--ph',$('panel').offsetHeight+'px')).observe($('panel'));
 $('ctr').onclick=()=>{tilt.center();say(L.ctr,700);$('ctr').blur();};
 $('tilt').onclick=()=>tilt.toggle();
 $('mute').onclick=()=>{const on=S.toggle();$('mp').style.opacity=on?1:.35;$('mute').blur();};
@@ -577,12 +597,12 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&G.mode==='
 document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
 
 var L;const TX={
- he:{name:'קניון הנהר',sub:'הגדות הורגות, הדלק נגמר, ויש רק טיל אחד בכל פעם.',go:'לטוס',again:'לטוס שוב',other:'English',bridge:'גשר',ready:TOUCH?'נוגעים וטסים':'מוכן?',ctr:'מורכז',lives:'מטוסים',ton:'הטיית הטלפון: פועלת',toff:'להפעיל ניווט בהטיה',tno:'הטיה לא זמינה כאן, מנווטים באצבע',tilt:'מטים את הטלפון ימינה ושמאלה לנווט, קדימה מהר, אחורה לאט. הירי אוטומטי וחוסך את הדלק, נגיעה יורה גם בו. אפשר גם לגרור אצבע.',extra:'מטוס נוסף!',start:'קדימה!',boom:'בום!',dry:'נגמר הדלק',pause:'הפסקה',ref:'מתדלק',kmh:'קמ״ש',fuel:'דלק',
-  over:(n,b)=>`הגעת לגשר ${n}. השיא שלך: ${b}.`,touch:'המטוס זז יחד עם האצבע: גוררים לצדדים לנווט, למעלה מהר, למטה לאט. הירי אוטומטי וחוסך את הדלק. נגיעה באצבע שנייה יורה גם בו.',keys:'חצים: ימינה ושמאלה לנווט, למעלה מהר, למטה לאט. רווח לירי, גם בדלק.'},
- en:{name:'Canyon River',sub:'The banks are deadly, the fuel runs out, and you get one missile at a time.',go:'Fly',again:'Fly again',other:'עברית',bridge:'Bridge',ready:TOUCH?'Touch to fly':'Ready?',ctr:'Centred',lives:'Jets',ton:'Tilt steering: on',toff:'Turn on tilt steering',tno:'Tilt isn’t available here: steer with a finger',tilt:'Tilt the phone left and right to steer, forward for fast, back for slow. Firing is automatic and spares the fuel; tap to shoot that too. Dragging a finger works as well.',extra:'Extra jet!',start:'Go!',boom:'Boom!',dry:'Out of fuel',pause:'Paused',ref:'refuelling',kmh:'km/h',fuel:'FUEL',
-  over:(n,b)=>`You reached bridge ${n}. Your best: ${b}.`,touch:'The jet moves with your finger: drag sideways to steer, up for fast, down for slow. Firing is automatic and spares the fuel; tap with a second finger to shoot that too.',keys:'Arrows: left and right to steer, up for fast, down for slow. Space to fire, even at the fuel.'}};
+ he:{name:'קניון הנהר',sub:'הגדות הורגות, הדלק נגמר, ויש רק טיל אחד בכל פעם.',go:'לטוס',again:'לטוס שוב',other:'English',bridge:'גשר',ready:TOUCH?'נוגעים וטסים':'מוכן?',ctr:'מורכז',fire:'אש',auto:'אוטומטי',lives:'מטוסים',ton:'הטיית הטלפון: פועלת',toff:'להפעיל ניווט בהטיה',tno:'הטיה לא זמינה כאן, מנווטים באצבע',tilt:'מטים את הטלפון ימינה ושמאלה לנווט, קדימה מהר, אחורה לאט. הכפתור האדום יורה, גם במכלי הדלק. מתג האוטומטי יורה לבד וחוסך אותם. אפשר גם לגרור אצבע.',extra:'מטוס נוסף!',start:'קדימה!',boom:'בום!',dry:'נגמר הדלק',pause:'הפסקה',ref:'מתדלק',kmh:'קמ״ש',fuel:'דלק',
+  over:(n,b)=>`הגעת לגשר ${n}. השיא שלך: ${b}.`,touch:'המטוס זז יחד עם האצבע: גוררים לצדדים לנווט, למעלה מהר, למטה לאט. הכפתור האדום יורה, גם במכלי הדלק. מתג האוטומטי יורה לבד וחוסך אותם.',keys:'חצים: ימינה ושמאלה לנווט, למעלה מהר, למטה לאט. רווח לירי, גם בדלק.'},
+ en:{name:'Canyon River',sub:'The banks are deadly, the fuel runs out, and you get one missile at a time.',go:'Fly',again:'Fly again',other:'עברית',bridge:'Bridge',ready:TOUCH?'Touch to fly':'Ready?',ctr:'Centred',fire:'FIRE',auto:'AUTO',lives:'Jets',ton:'Tilt steering: on',toff:'Turn on tilt steering',tno:'Tilt isn’t available here: steer with a finger',tilt:'Tilt the phone left and right to steer, forward for fast, back for slow. The red button fires, at fuel tanks too. The AUTO switch fires by itself and spares them. Dragging a finger works as well.',extra:'Extra jet!',start:'Go!',boom:'Boom!',dry:'Out of fuel',pause:'Paused',ref:'refuelling',kmh:'km/h',fuel:'FUEL',
+  over:(n,b)=>`You reached bridge ${n}. Your best: ${b}.`,touch:'The jet moves with your finger: drag sideways to steer, up for fast, down for slow. The red button fires, at fuel tanks too. The AUTO switch fires by itself and spares them.',keys:'Arrows: left and right to steer, up for fast, down for slow. Space to fire, even at the fuel.'}};
 function lang(l){L=TX[l];L.id=l;try{localStorage.setItem('canyon-lang',l);}catch{}document.documentElement.lang=l;document.documentElement.dir=l==='he'?'rtl':'ltr';
- $('ttl').textContent=G.last?G.last.score:L.name;$('sub').textContent=G.last?L.over(G.last.n,G.best.toLocaleString('en')):L.sub;$('go').textContent=G.last?L.again:L.go;$('lang').textContent=L.other;$('lang').lang=l==='he'?'en':'he';tilt.show();hud();label.draw();}
+ $('ttl').textContent=G.last?G.last.score:L.name;$('sub').textContent=G.last?L.over(G.last.n,G.best.toLocaleString('en')):L.sub;$('go').textContent=G.last?L.again:L.go;$('lang').textContent=L.other;$('lang').lang=l==='he'?'en':'he';tilt.show();$('fire').textContent=L.fire;$('auto').firstElementChild.textContent=L.auto;hud();label.draw();}
 $('lang').onclick=()=>lang(L.id==='he'?'en':'he');
 {let l;try{l=localStorage.getItem('canyon-lang');}catch{}L=TX.he;lang(TX[l]?l:/^(he|iw)/.test(navigator.language)?'he':'en');}
 begin(60);G.sec=0;size();step(.016);
