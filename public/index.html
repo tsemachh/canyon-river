@@ -381,7 +381,7 @@ const rings=Array.from({length:6},()=>{const m=new THREE.Mesh(new THREE.RingGeom
 const O=new THREE.Object3D,HIDE=new THREE.Matrix4().makeScale(0,0,0);
 
 /* ---------- sound, all synthesised ---------- */
-const S=(()=>{let a,out,nb,eng,eg,si,sv,sh,sg,on=true;const HOLD=16;   // each noise bit lasts HOLD samples, so playbackRate sets the "clock"
+const S=(()=>{let a,out,nb,eng,eg,si,sv,sh,sg,shT=-9,on=true;const HOLD=16;   // each noise bit lasts HOLD samples, so playbackRate sets the "clock"
  const rate=hz=>hz*HOLD/a.sampleRate;
  return{
  init(){if(a){a.resume();return;}try{a=new (window.AudioContext||window.webkitAudioContext)();}catch{return;}
@@ -390,8 +390,9 @@ const S=(()=>{let a,out,nb,eng,eg,si,sv,sh,sg,on=true;const HOLD=16;   // each n
   eng=a.createBufferSource();eng.buffer=nb;eng.loop=true;eg=a.createGain();eg.gain.value=0;eng.connect(eg).connect(out);eng.start();
   sh=a.createOscillator();sh.type='square';sg=a.createGain();sg.gain.value=0;sh.connect(sg).connect(out);sh.start();si=a.createOscillator();si.type='square';sv=a.createGain();sv.gain.value=0;si.connect(sv).connect(out);si.start();},
  engine(hz,go,duck){if(!a)return;const t=a.currentTime;eg.gain.setTargetAtTime(go&&!duck?.06:0,t,duck?.008:.03);eng.playbackRate.setTargetAtTime(rate(hz),t,.05);},
- sweep(o,g,f0,f1,d,v,v1=v){const t=a.currentTime,N=floor(d*50);o.frequency.cancelScheduledValues(t);g.gain.cancelScheduledValues(t);for(let i=0;i<=N;i++){o.frequency.setValueAtTime(1/lerp(1/f0,1/f1,i/N),t+i*d/N);g.gain.setValueAtTime(i<N?lerp(v,v1,i/N):0,t+i*d/N);}},
- shot(){a&&this.sweep(sh,sg,417,199,.25,.19,.09);},               // falls
+ sweep(o,g,f0,f1,d,v){const t=a.currentTime,N=floor(d*50);o.frequency.cancelScheduledValues(t);g.gain.cancelScheduledValues(t);for(let i=0;i<=N;i++){o.frequency.setValueAtTime(1/lerp(1/f0,1/f1,i/N),t+i*d/N);g.gain.setValueAtTime(i<N?v:0,t+i*d/N);}},
+ /* falls in 1/50 s steps. Fire hitting a near bank restarts it on that same clock, every 2 steps at most: an even rattle, whatever the frame rate */
+ shot(){if(!a)return;const t=a.currentTime,k=t-shT;let s=t;if(k<.09){s=shT+max(2,Math.ceil(k*50-.05))*.02;if(s-t>.04)return;}shT=s;sh.frequency.cancelScheduledValues(s);sg.gain.cancelScheduledValues(s);for(let i=0;i<12;i++)sh.frequency.setValueAtTime(1/lerp(1/417,1/199,i/14),s+i*.02);sg.gain.setValueAtTime(.16,s);sg.gain.setValueAtTime(0,s+.25);},
  siren(){a&&this.sweep(si,sv,255,553,.7,.13);},               // rises: low fuel
  ding(full){if(!a)return;const t=a.currentTime;si.frequency.cancelScheduledValues(t);sv.gain.cancelScheduledValues(t);si.frequency.setValueAtTime(full?992:495,t);for(let i=0;i<8;i++)sv.gain.setValueAtTime(.18*(1-i/8),t+i*.019);sv.gain.setValueAtTime(0,t+.152);},
  tone(f,g,d,ty='square',v=.1){if(!a)return;const t=a.currentTime,o=a.createOscillator(),e=a.createGain();o.type=ty;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(g,t+d);e.gain.setValueAtTime(v,t);e.gain.setValueAtTime(0,t+d);o.connect(e).connect(out);o.start(t);o.stop(t+d+.02);},
